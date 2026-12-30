@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="ru" translate="no"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>chips game</title>
+<html lang="ru" translate="no"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>chips game</title><link rel="manifest" href="manifest.json">
 <style>body{margin:0;overflow:hidden;font-family:sans-serif}#i{position:fixed;top:0;left:0;right:0;padding:12px;background:#173d2bdd;color:#ffe9a8}</style></head><body>
-<div id="i"><b>chips game v7</b><div id="err"></div><br>Открой в браузере VR-шлема и нажми «Enter VR». Руки: отталкивайся от пола и стен. Правый стик: поворот. Grip: взять малыша. A: ссадить его. B: подстроить рост.</div>
+<div id="i"><b>chips game v8</b><div id="err"></div><br>Открой в браузере VR-шлема и нажми «Enter VR». Руки: отталкивайся от пола и стен. Правый стик: поворот. Grip: взять малыша. A: ссадить его. B: подстроить рост.</div>
 <script>onerror=(m,f,l)=>{document.getElementById("err").textContent="Ошибка: "+m+" (строка "+l+")"}</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -279,4 +279,5 @@ R.setAnimationLoop((time,frame)=>{const dt=Math.min(clock.getDelta(),.05);
  hands.forEach(h=>h.prev=h.pad?h.pad.buttons.map(b=>b.pressed):[]);
  R.render(S,cam);
 });
-</script></body></html>
+</script><script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body></html>
