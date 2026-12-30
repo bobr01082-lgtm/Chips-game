@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="ru" translate="no"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>chips game</title>
 <style>body{margin:0;overflow:hidden;font-family:sans-serif}#i{position:fixed;top:0;left:0;right:0;padding:12px;background:#173d2bdd;color:#ffe9a8}</style></head><body>
-<div id="i"><b>chips game</b><br>Открой в браузере VR-шлема и нажми «Enter VR». Руки: отталкивайся от пола и стен. Правый стик: поворот. X/Y: мод-меню. Grip: взять малыша. A: ссадить его.</div>
+<div id="i"><b>chips game v3</b><div id="err"></div><br>Открой в браузере VR-шлема и нажми «Enter VR». Руки: отталкивайся от пола и стен. Правый стик: поворот. X/Y: мод-меню. Grip: взять малыша. A: ссадить его.</div>
+<script>onerror=(m,f,l)=>{document.getElementById("err").textContent="Ошибка: "+m+" (строка "+l+")"}</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
@@ -56,11 +57,11 @@ function pose(a,head,yaw,hands){a.head.position.copy(head);a.head.rotation.y=yaw
 
 const colors=['#8b5a2b','#e33','#f90','#fd2','#2b4','#29e','#94d','#eee'];
 const me={n:'MONKE'+(Math.random()*900+100|0),c:colors[0]};
-const self=avatar();
+const myBody=avatar();
 const mini=monkey();mini.g.scale.setScalar(.4);mini.head.position.y=.48;mini.body.position.y=.22;
 for(const x of[-.14,.14]){ball(.08,mini.m,x,.02,-.14,mini.g)}
 mini.g.position.set(1.5,0,-3.5);
-function look(){self.set(me.n,me.c);mini.set(me.n,me.c);mini.tag.position.y=.85;self.head.visible=false;self.tag.visible=false;self.body.visible=false}
+function look(){myBody.set(me.n,me.c);mini.set(me.n,me.c);mini.tag.position.y=.85;myBody.head.visible=false;myBody.tag.visible=false;myBody.body.visible=false}
 look();
 
 // ---------- сенсорные панели ----------
@@ -187,7 +188,7 @@ R.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);
  }else if(seat){m.copy(seats[seat]);mini.g.rotation.y=yaw}
  if(rh&&hit(rh,4)){seat=null;m.set(head.x+.6,rig.position.y,head.z)}
 
- pose(self,head,yaw,hands.map(h=>h.pos));
+ pose(myBody,head,yaw,hands.map(h=>h.pos));
  const r=v=>v.toArray().map(n=>+n.toFixed(2));
  myState={n:me.n,c:me.c,h:r(head),y:yaw,a:hands.map(h=>r(h.pos)),m:r(m),my:mini.g.rotation.y};
  for(const id in states){const s=states[id];let o=remotes[id];
