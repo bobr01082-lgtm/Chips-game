@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>chips game</title>
+<style>body{margin:0;overflow:hidden;font-family:sans-serif}#i{position:fixed;top:0;left:0;right:0;padding:12px;background:#173d2bdd;color:#ffe9a8}</style></head><body>
+<div id="i"><b>chips game</b><br>Открой в браузере VR-шлема и нажми «Enter VR». Руки: отталкивайся от пола и стен. Правый стик: поворот. X/Y: мод-меню. Grip: взять малыша. A: ссадить его.</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/webxr/VRButton.js"></script>
+<script>
+const T=THREE,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),UP=V(0,1,0);
+const R=new T.WebGLRenderer({antialias:true});R.setSize(innerWidth,innerHeight);R.xr.enabled=true;
+document.body.append(R.domElement,VRButton.createButton(R));
+const S=new T.Scene();S.background=new T.Color('#8fd0e8');
+const cam=new T.PerspectiveCamera(75,innerWidth/innerHeight,.05,200);cam.position.set(0,1.6,0);
+const rig=new T.Group();rig.position.set(0,0,-3);rig.add(cam);S.add(rig);
+S.add(new T.HemisphereLight('#fff','#465',1));
+const mat=c=>new T.MeshLambertMaterial({color:c});
+function mesh(g,m,x,y,z,p=S){const o=new T.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o}
+
+// ---------- карта ----------
+const boxes=[];
+function box(x,y,z,w,h,d,c){mesh(new T.BoxGeometry(w,h,d),mat(c),x,y,z);boxes.push(new T.Box3(V(x-w/2,y-h/2,z-d/2),V(x+w/2,y+h/2,z+d/2)))}
+box(0,-1,0,80,2,80,'#4f8a45');
+box(0,.005,0,10,.01,10,'#a9774a');
+box(0,2,-5.2,10.8,4,.4,'#c9a26b');box(-5.2,2,0,.4,4,10,'#b98f5c');box(5.2,2,0,.4,4,10,'#b98f5c');
+box(-3.35,2,5.2,4.1,4,.4,'#c9a26b');box(3.35,2,5.2,4.1,4,.4,'#c9a26b');
+[[-6,12],[5,14],[0,20],[-10,22],[11,9]].forEach(([x,z],i)=>{box(x,2+i%3,z,.8,4+2*(i%3),.8,'#6b4528');box(x,4.2+2*(i%3),z,3,.4,3,'#2f6b35')});
+box(2,.3,9,1.5,.6,1.5,'#888');box(3.5,.7,11,1.5,1.4,1.5,'#777');
+
+function collide(p,r){let hit=false;for(const b of boxes){
+ const q=b.clampPoint(p,V()),d=p.clone().sub(q),l=d.length();
+ if(l>=r)continue;hit=true;
+ if(l>1e-5)p.copy(q).addScaledVector(d,r/l);
+ else{let best=1e9,ax,val;for(const a of['x','y','z'])for(const[v,o]of[[b.min[a],-r],[b.max[a],r]]){const k=Math.abs(p[a]-v);if(k<best){best=k;ax=a;val=v+o}}p[ax]=val}
+}return hit}
+
+// ---------- обезьяны ----------
+function label(text){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');
+ g.font='bold 40px sans-serif';g.textAlign='center';g.lineWidth=6;g.strokeText(text,128,45);g.fillStyle='#fff';g.fillText(text,128,45);
+ const s=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c)}));s.scale.set(.7,.175,1);return s}
+const ball=(r,m,x,y,z,p)=>mesh(new T.SphereGeometry(r,16,12),m,x,y,z,p);
+function monkey(){const m=mat('#8b5a2b'),g=new T.Group(),head=new T.Group(),skin=mat('#d9ab82'),black=mat('#111');S.add(g);g.add(head);
+ ball(.17,m,0,0,0,head);ball(.12,skin,0,-.03,-.09,head);
+ for(const x of[-.05,.05])ball(.022,black,x,.02,-.2,head);
+ for(const x of[-.17,.17])ball(.06,m,x,.04,0,head);
+ const body=ball(.2,m,0,0,0,g);body.scale.y=1.2;
+ return{g,head,body,m,n:null,tag:null,set(n,c){m.color.set(c);if(n!==this.n){this.n=n;if(this.tag)g.remove(this.tag);g.add(this.tag=label(n))}}}}
+function avatar(){const a=monkey();a.h=[0,1].map(()=>ball(.085,a.m,0,0,0,a.g));
+ a.arm=[0,1].map(()=>mesh(new T.CylinderGeometry(.045,.045,1,8),a.m,0,0,0,a.g));return a}
+function pose(a,head,yaw,hands){a.head.position.copy(head);a.head.rotation.y=yaw;
+ a.body.position.copy(head).y-=.35;a.tag.position.copy(head).y+=.35;
+ hands.forEach((p,i)=>{a.h[i].position.copy(p);
+  const s=V(i?.18:-.18,-.25,0).applyAxisAngle(UP,yaw).add(head),d=p.clone().sub(s),c=a.arm[i];
+  c.position.copy(s).addScaledVector(d,.5);c.scale.y=d.length()||.01;c.quaternion.setFromUnitVectors(UP,d.normalize())})}
+
+const colors=['#8b5a2b','#e33','#f90','#fd2','#2b4','#29e','#94d','#eee'];
+const me={n:'MONKE'+(Math.random()*900+100|0),c:colors[0]};
+const self=avatar();
+const mini=monkey();mini.g.scale.setScalar(.4);mini.head.position.y=.48;mini.body.position.y=.22;
+for(const x of[-.14,.14]){ball(.08,mini.m,x,.02,-.14,mini.g)}
+mini.g.position.set(1.5,0,-3.5);
+function look(){self.set(me.n,me.c);mini.set(me.n,me.c);mini.tag.position.y=.85;self.head.visible=false;self.tag.visible=false;self.body.visible=false}
+look();
+
+// ---------- сенсорные панели ----------
+const panels=[];
+function panel(w,h,draw){const c=document.createElement('canvas');c.width=800;c.height=600;
+ const P={btn:[],g:c.getContext('2d'),tex:new T.CanvasTexture(c)};
+ P.mesh=mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:P.tex,side:T.DoubleSide}),0,0,0);
+ P.w=w;P.h=h;P.redraw=()=>{P.btn=[];P.g.fillStyle='#10281d';P.g.fillRect(0,0,800,600);draw(P);P.tex.needsUpdate=true};
+ panels.push(P);return P}
+function text(P,s,x,y,size=30,col='#ffe9a8'){P.g.fillStyle=col;P.g.font=`bold ${size}px sans-serif`;P.g.textAlign='left';P.g.fillText(s,x,y)}
+function button(P,s,x,y,w,h,fn,col='#2e5c44'){P.g.fillStyle=col;P.g.fillRect(x,y,w,h);P.g.fillStyle='#fff';P.g.font='bold 28px sans-serif';P.g.textAlign='center';P.g.fillText(s,x+w/2,y+h/2+10);P.btn.push({x,y,w,h,fn})}
+
+let field='n',code='',status='Офлайн. Режим REGULAR';
+const comp=panel(1.4,1.05,P=>{
+ text(P,status,20,40);
+ button(P,'Ник: '+me.n,20,60,375,60,()=>field='n',field=='n'?'#b8742a':'#2e5c44');
+ button(P,'Код: '+code,405,60,375,60,()=>field='c',field=='c'?'#b8742a':'#2e5c44');
+ [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'].forEach((k,i)=>button(P,k,20+(i%9)*85,140+(i/9|0)*68,78,60,()=>{
+  if(field=='n'){if(me.n.length<10)me.n+=k;look()}else if(code.length<6)code+=k}));
+ button(P,'Стереть',20,420,150,60,()=>{if(field=='n'){me.n=me.n.slice(0,-1);look()}else code=code.slice(0,-1)},'#8a3b2e');
+ colors.forEach((c,i)=>button(P,me.c==c?'✓':'',185+i*75,420,65,60,()=>{me.c=c;look()},c));
+ button(P,'Войти по коду',20,500,260,80,()=>{if(code)join('C'+code)});
+ button(P,'Онлайн со всеми',290,500,260,80,()=>join('PUB',1));
+ button(P,'Выйти',560,500,220,80,()=>{leave();status='Офлайн. Режим REGULAR'},'#8a3b2e');
+});
+comp.mesh.position.set(0,1.15,-4.75);
+const sign=label('chips game');sign.scale.set(2.4,.6,1);sign.position.set(0,2.4,-4.7);S.add(sign);
+
+const mods={fly:false,noclip:false};
+const menu=panel(.32,.24,P=>{text(P,'Мод-меню (REGULAR)',60,80,60);
+ ['fly','noclip'].forEach((k,i)=>button(P,k+(mods[k]?': вкл':': выкл'),80,140+i*220,640,170,()=>mods[k]=!mods[k],mods[k]?'#b8742a':'#2e5c44'))});
+menu.mesh.visible=false;
+panels.forEach(p=>p.redraw());
+
+// ---------- онлайн (хост пересылает всем) ----------
+let peer=null,conns=[],host=false,server=null,session=0,states={},remotes={},myState=null;
+function leave(){session++;if(peer)peer.destroy();peer=server=null;conns=[];host=false;states={}}
+function join(room,n=0){leave();const s=session,id='monkevr-x7-'+room+(n||''),ok=()=>s==session,
+ say=t=>{if(ok()){status=t;comp.redraw()}},name=n?'Общая комната '+n:'Комната '+room.slice(1);
+ say('Подключение...');
+ peer=new Peer(id);
+ peer.on('open',()=>{if(!ok())return;host=true;say(name+' (ты хост)')});
+ peer.on('connection',c=>{c.on('open',()=>{if(conns.length>=9){c.send({full:1});setTimeout(()=>c.close(),500);return}conns.push(c)});
+  c.on('data',d=>{if(conns.includes(c))states[c.peer]=d});
+  c.on('close',()=>{conns=conns.filter(x=>x!=c);delete states[c.peer]})});
+ peer.on('error',e=>{if(!ok())return;if(e.type!='unavailable-id'){say('Ошибка сети: '+e.type);return}
+  peer.destroy();peer=new Peer();
+  peer.on('error',x=>{say('Ошибка сети: '+x.type)});
+  peer.on('open',()=>{if(!ok())return;server=peer.connect(id);
+   server.on('open',()=>say(name));
+   server.on('data',d=>{if(!ok())return;if(d.full){n?join(room,n+1):(leave(),status='Комната заполнена',comp.redraw());return}states=d.all;delete states[peer.id]});
+   server.on('close',()=>setTimeout(()=>{if(ok())join(room,n)},500+Math.random()*2000))})})}
+setInterval(()=>{if(!myState||!peer||!peer.open)return;
+ if(host){const all={...states,[peer.id]:myState};conns.forEach(c=>c.send({all}))}
+ else if(server&&server.open)server.send(myState)},66);
+
+// ---------- контроллеры ----------
+const hands=[0,1].map(i=>({i,grip:R.xr.getControllerGrip(i),ray:R.xr.getController(i),pad:null,side:i,contact:false,last:V(),nor:V(),pos:V(),raw:V(),prev:[],inside:new Set(),still:0}));
+hands.forEach(h=>{rig.add(h.grip,h.ray);h.ray.addEventListener('connected',e=>{h.side=e.data.handedness=='right'?1:0;h.pad=e.data.gamepad});h.ray.addEventListener('disconnected',()=>h.pad=null)});
+const down=(h,b)=>!!h.pad?.buttons[b]?.pressed, hit=(h,b)=>down(h,b)&&!h.prev[b];
+
+// ---------- цикл ----------
+const vel=V(),clock=new T.Clock();let turned=false,seat=null,cool=0;
+const headWorld=()=>rig.localToWorld(cam.position.clone());
+R.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);
+ if(!R.xr.isPresenting){R.render(S,cam);return}
+ rig.updateMatrixWorld(true);
+ const fwd=cam.getWorldDirection(V()),yaw=Math.atan2(-fwd.x,-fwd.z);
+ const want=h=>rig.localToWorld(h.grip.position.clone().sub(cam.position).multiplyScalar(1.35).add(cam.position));
+ const move=V();let touching=0,flying=false;
+ for(const h of hands){
+  if(!h.pad)continue;
+  const d=want(h);
+  if(h.contact&&(mods.noclip||d.clone().sub(h.last).dot(h.nor)>.02||d.distanceTo(h.last)>1))h.contact=false;
+  if(h.contact){move.add(h.last).sub(d);touching++}
+  else if(!mods.noclip){const p=d.clone();if(collide(p,.085)){h.contact=true;h.last.copy(p);h.nor.copy(p).sub(d).normalize();move.add(p).sub(d);touching++}}
+  if(mods.fly&&h.side==1&&down(h,0)){flying=true;vel.copy(V(0,0,-1).applyQuaternion(h.ray.getWorldQuaternion(new T.Quaternion())).multiplyScalar(5))}
+ }
+ if(flying)rig.position.addScaledVector(vel,dt);
+ else if(touching){move.divideScalar(touching);rig.position.add(move);vel.lerp(move.divideScalar(dt),.3).clampLength(0,7)}
+ else{if(mods.fly||mods.noclip)vel.multiplyScalar(.9);else vel.y-=9.8*dt;rig.position.addScaledVector(vel,dt)}
+ rig.updateMatrixWorld(true);
+ if(!mods.noclip){
+  const a=headWorld(),p=a.clone();if(collide(p,.18)){const push=p.sub(a);rig.position.add(push);push.normalize();vel.addScaledVector(push,-Math.min(0,vel.dot(push)))}
+  const f=rig.position;
+  for(const b of boxes)if(f.x>b.min.x&&f.x<b.max.x&&f.z>b.min.z&&f.z<b.max.z&&f.y<b.max.y&&f.y>b.max.y-.3){f.y=b.max.y;if(vel.y<0){vel.y=0;vel.multiplyScalar(.9)}}
+ }
+ if(rig.position.y<-10){rig.position.set(0,0,-3);vel.set(0,0,0)}
+
+ // поворот
+ const rh=hands.find(h=>h.side==1&&h.pad),x=rh?.pad.axes[2]||0;
+ if(Math.abs(x)>.7&&!turned){const a=headWorld(),ang=x>0?-Math.PI/4:Math.PI/4;rig.position.sub(a).applyAxisAngle(UP,ang).add(a);rig.rotation.y+=ang;turned=true}
+ if(Math.abs(x)<.3)turned=false;
+ rig.updateMatrixWorld(true);
+ const head=headWorld();
+ for(const h of hands){const d=want(h);h.raw.copy(h.grip.getWorldPosition(V()));h.pos.copy(h.contact?h.last:d);if(!mods.noclip&&!h.contact)collide(h.pos,.085)}
+
+ // мод-меню и нажатия
+ const lh=hands.find(h=>h.side==0&&h.pad);
+ if(lh&&(hit(lh,4)||hit(lh,5)))menu.mesh.visible=!menu.mesh.visible;
+ if(lh){menu.mesh.position.copy(lh.pos).y+=.2;menu.mesh.lookAt(head)}
+ for(const P of panels){P.mesh.updateMatrixWorld();if(!P.mesh.visible)continue;
+  for(const h of hands){if(P==menu&&h==lh)continue;
+   const l=P.mesh.worldToLocal(h.pos.clone()),touch=Math.abs(l.z)<.07&&Math.abs(l.x)<P.w/2&&Math.abs(l.y)<P.h/2;
+   if(touch&&!h.inside.has(P)){const px=(l.x/P.w+.5)*800,py=(.5-l.y/P.h)*600,b=P.btn.find(b=>px>b.x&&px<b.x+b.w&&py>b.y&&py<b.y+b.h);
+    if(b){b.fn();P.redraw();h.pad?.hapticActuators?.[0]?.pulse(.5,40)}}
+   touch?h.inside.add(P):h.inside.delete(P)}}
+
+ // малыш: пол, руки, голова, два плеча
+ const off=(x,y,z)=>V(x,y,z).applyAxisAngle(UP,yaw).add(head);
+ const seats={head:off(0,.14,.03),left:off(-.23,-.22,.03),right:off(.23,-.22,.03)};
+ cool-=dt;const m=mini.g.position;
+ for(const h of hands){
+  h.still=h.pad&&h.contact&&h.nor.y>.7?h.still+dt:0;
+  if(h.pad&&down(h,1)&&seat!==h&&Math.min(h.pos.distanceTo(m),h.raw.distanceTo(m))<.35){seat=h;cool=1}
+ }
+ if(!seat){const h=hands.find(h=>h.still>.6&&Math.hypot(h.pos.x-m.x,h.pos.z-m.z)<2.5);
+  if(h){const d=h.pos.clone().sub(m);if(d.length()<.25){seat=h;cool=1}else m.addScaledVector(d.normalize(),Math.min(1.2*dt,d.length()));mini.g.rotation.y=Math.atan2(-d.x,-d.z)}
+  else if(m.y>0)m.y=Math.max(0,m.y-3*dt)}
+ if(seat&&seat.pos){
+  m.copy(seat.pos).y+=.07;mini.g.rotation.y=yaw;
+  if(cool<0)for(const k in seats)if(seat.raw.distanceTo(seats[k])<.22){seat=k;cool=1;break}
+ }else if(seat){m.copy(seats[seat]);mini.g.rotation.y=yaw}
+ if(rh&&hit(rh,4)){seat=null;m.set(head.x+.6,rig.position.y,head.z)}
+
+ pose(self,head,yaw,hands.map(h=>h.pos));
+ const r=v=>v.toArray().map(n=>+n.toFixed(2));
+ myState={n:me.n,c:me.c,h:r(head),y:yaw,a:hands.map(h=>r(h.pos)),m:r(m),my:mini.g.rotation.y};
+ for(const id in states){const s=states[id];let o=remotes[id];
+  if(!o){o=remotes[id]={a:avatar(),b:monkey()};o.b.g.scale.setScalar(.4);o.b.head.position.y=.48;o.b.body.position.y=.22}
+  o.a.set(s.n,s.c);o.b.set(s.n,s.c);o.b.tag.position.y=.85;
+  pose(o.a,V(...s.h),s.y,s.a.map(p=>V(...p)));o.b.g.position.set(...s.m);o.b.g.rotation.y=s.my}
+ for(const id in remotes)if(!states[id]){S.remove(remotes[id].a.g,remotes[id].b.g);delete remotes[id]}
+
+ hands.forEach(h=>h.prev=h.pad?h.pad.buttons.map(b=>b.pressed):[]);
+ R.render(S,cam);
+});
+</script></body></html>
