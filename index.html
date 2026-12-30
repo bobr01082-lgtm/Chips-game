@@ -1,14 +1,16 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>chips game</title>
+<html lang="ru" translate="no"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>chips game</title>
 <style>body{margin:0;overflow:hidden;font-family:sans-serif}#i{position:fixed;top:0;left:0;right:0;padding:12px;background:#173d2bdd;color:#ffe9a8}</style></head><body>
 <div id="i"><b>chips game</b><br>Открой в браузере VR-шлема и нажми «Enter VR». Руки: отталкивайся от пола и стен. Правый стик: поворот. X/Y: мод-меню. Grip: взять малыша. A: ссадить его.</div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/webxr/VRButton.js"></script>
 <script>
 const T=THREE,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),UP=V(0,1,0);
 const R=new T.WebGLRenderer({antialias:true});R.setSize(innerWidth,innerHeight);R.xr.enabled=true;
-document.body.append(R.domElement,VRButton.createButton(R));
+document.body.append(R.domElement);
+const vr=document.createElement('button');vr.textContent='Enter VR';
+vr.style.cssText='position:fixed;bottom:80px;left:50%;transform:translateX(-50%);padding:16px 32px;font-size:20px';document.body.append(vr);
+vr.onclick=async()=>{try{await R.xr.setSession(await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']}))}catch(e){vr.textContent='VR тут не работает: открой в шлеме'}};
 const S=new T.Scene();S.background=new T.Color('#8fd0e8');
 const cam=new T.PerspectiveCamera(75,innerWidth/innerHeight,.05,200);cam.position.set(0,1.6,0);
 const rig=new T.Group();rig.position.set(0,0,-3);rig.add(cam);S.add(rig);
@@ -86,6 +88,7 @@ const comp=panel(1.4,1.05,P=>{
 });
 comp.mesh.position.set(0,1.15,-4.75);
 const sign=label('chips game');sign.scale.set(2.4,.6,1);sign.position.set(0,2.4,-4.7);S.add(sign);
+new T.TextureLoader().load('pic.jpg',t=>{const k=t.image.width/t.image.height,w=Math.min(3,2*k);mesh(new T.PlaneGeometry(w,w/k),new T.MeshBasicMaterial({map:t}),-4.98,1.8,0).rotation.y=Math.PI/2});
 
 const mods={fly:false,noclip:false};
 const menu=panel(.32,.24,P=>{text(P,'Мод-меню (REGULAR)',60,80,60);
