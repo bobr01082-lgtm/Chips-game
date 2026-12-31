@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" translate="no"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>chips game</title><link rel="manifest" href="manifest.json">
 <style>body{margin:0;overflow:hidden;font-family:sans-serif}#i{position:fixed;top:0;left:0;right:0;padding:12px;background:#173d2bdd;color:#ffe9a8}</style></head><body>
-<div id="i"><b>chips game v16</b><div id="err"></div><br>Открой в браузере VR-шлема и нажми «Enter VR». Руки: отталкивайся от пола и стен. Правый стик: поворот. Курок/щипок по лучу: нажать кнопку. Grip: взять малыша. A: ссадить его. B: подстроить рост. X/Y: мод-меню.</div>
+<div id="i"><b>chips game v17</b><div id="err"></div><br>Открой в браузере VR-шлема и нажми «Enter VR». Руки: отталкивайся от пола и стен. Правый стик: поворот. Курок/щипок по лучу: нажать кнопку. Grip: взять малыша. A: ссадить его. B: подстроить рост. X/Y: мод-меню.</div>
 <script>onerror=(m,f,l)=>{document.getElementById("err").textContent="Ошибка: "+m+" (строка "+l+")"}</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -11,7 +11,7 @@ const R=new T.WebGLRenderer({antialias:true});R.setSize(innerWidth,innerHeight);
 document.body.append(R.domElement);
 const vr=document.createElement('button');vr.textContent='Enter VR';
 vr.style.cssText='position:fixed;bottom:80px;left:50%;transform:translateX(-50%);padding:16px 32px;font-size:20px';document.body.append(vr);
-vr.onclick=async()=>{window.tv&&tv.play().catch(()=>{});try{await R.xr.setSession(await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','body-tracking','hand-tracking']}))}catch(e){vr.textContent='VR тут не работает: открой в шлеме'}};
+vr.onclick=async()=>{window.tv&&(tv.muted=false,tv.play().catch(()=>{}));try{await R.xr.setSession(await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','body-tracking','hand-tracking']}))}catch(e){vr.textContent='VR тут не работает: открой в шлеме'}};
 const S=new T.Scene();S.background=new T.Color('#8fd0e8');
 const cam=new T.PerspectiveCamera(75,innerWidth/innerHeight,.05,200);cam.position.set(0,1.6,0);
 const rig=new T.Group();rig.position.set(0,0,-3);rig.add(cam);S.add(rig);
@@ -262,7 +262,7 @@ const vtex=new T.VideoTexture(video);mesh(new T.BoxGeometry(1.5,.9,.06),std('#11
 const poufs=[[-2.4,.5],[-2.4,2],[-2.4,3.5],[-.8,2]].map(([x,z])=>{const g=new T.Group(),m=std('#8a8d91');g.position.set(x,0,z);g.rotation.y=Math.PI/2;S.add(g);
  mesh(new T.BoxGeometry(.9,.35,.85),m,0,.2,0,g);mesh(new T.BoxGeometry(.9,.75,.22),m,0,.62,.4,g);for(const k of[-.45,.45])mesh(new T.BoxGeometry(.16,.22,.85),m,k,.45,0,g);return g});
 
-const tv_=panel(.9,.28,P=>button(P,'▶ Следующее видео',20,40,760,520,()=>next()));tv_.mesh.position.set(-4.93,.68,2);tv_.mesh.rotation.y=Math.PI/2;tv_.redraw();
+const tv_=panel(.9,.28,P=>{button(P,'▶ Следующее видео',20,40,500,520,()=>next());button(P,video.muted?'Звук: выкл':'Звук: вкл',540,40,240,520,()=>video.muted=!video.muted,video.muted?'#8a3b2e':'#2e5c44')});tv_.mesh.position.set(-4.93,.68,2);tv_.mesh.rotation.y=Math.PI/2;tv_.redraw();
 const pads=[{x:18,z:-95,tx:30,tz:-167,ty:20.05},{x:-8.3,z:-1.4,tx:0,tz:-90},{x:8,z:-90,tx:-4,tz:-1.4},{x:3.5,z:7,tx:0,tz:-3}];
 mesh(new T.CylinderGeometry(.7,.7,.04,32),new T.MeshStandardMaterial({color:'#2ecc71',emissive:'#2ecc71',emissiveIntensity:.6}),3.5,.03,7);
 const padName=label('REGULAR');padName.position.set(3.5,1.8,7);S.add(padName);
@@ -427,7 +427,7 @@ R.setAnimationLoop((time,frame)=>{const dt=Math.min(clock.getDelta(),.05);
  refl.g.visible=head.x>.2&&Math.abs(head.z)<2.5;pose(refl,flip(head),-yaw,o.map(i=>flip(hands[i].pos)),o.map(i=>mq(q[i])),o.map(i=>fg[i]),mq(hq),bt&&[bt[0],...o.map(i=>bt[i+1])].map(a=>[10-a[0],a[1],a[2]]));
  const r=v=>v.toArray().map(n=>+n.toFixed(2));
  party(dt,head);
- snap(dt);doorTick(dt);
+ snap(dt);doorTick(dt);video.volume=Math.max(0,Math.min(1,1.3-Math.min(head.distanceTo(V(-4.93,1.6,2)),head.distanceTo(V(.7,4.2,15.77)))/8));
  myState={inf:{n:inf.n,it:inf.it},bt,hq,q,f:fg,k:me.k,n:me.n,c:me.c,h:r(head),y:yaw,a:hands.map(h=>r(h.pos)),m:r(m),my:mini.g.rotation.y};
  for(const id in states){const s=states[id];let o=remotes[id];
   if(!o)o=remotes[id]={a:avatar(),b:tiny(avatar())};
