@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" translate="no"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>chips game</title><link rel="manifest" href="manifest.json">
 <style>body{margin:0;overflow:hidden;font-family:sans-serif}#i{position:fixed;top:0;left:0;right:0;padding:12px;background:#173d2bdd;color:#ffe9a8}</style></head><body>
-<div id="i"><b>chips game v13</b><div id="err"></div><br>Открой в браузере VR-шлема и нажми «Enter VR». Руки: отталкивайся от пола и стен. Правый стик: поворот. Курок/щипок по лучу: нажать кнопку. Grip: взять малыша. A: ссадить его. B: подстроить рост.</div>
+<div id="i"><b>chips game v14</b><div id="err"></div><br>Открой в браузере VR-шлема и нажми «Enter VR». Руки: отталкивайся от пола и стен. Правый стик: поворот. Курок/щипок по лучу: нажать кнопку. Grip: взять малыша. A: ссадить его. B: подстроить рост.</div>
 <script>onerror=(m,f,l)=>{document.getElementById("err").textContent="Ошибка: "+m+" (строка "+l+")"}</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -96,16 +96,18 @@ function monkey(){const m=new T.MeshStandardMaterial({color:'#8b5a2b',roughness:
 function avatar(){const a=monkey();
  a.h=[0,1].map(i=>{const h=new T.Group();a.g.add(h);ball(.042,a.m,0,0,0,h).scale.set(1,.45,1.15);
   h.f=[[i?-.04:.04,0],[-.022,-.045],[.022,-.045]].map(([x,z],k)=>{const p=new T.Group();p.position.set(x,0,z);h.add(p);
-   mesh(new T.CylinderGeometry(.009,.012,.09,8),a.m,0,0,-.045,p).rotation.x=Math.PI/2;ball(.01,a.m,0,0,-.09,p);
+   const seg=(o,r)=>{mesh(new T.CylinderGeometry(r*.8,r,.047,8),a.m,0,0,-.0235,o).rotation.x=Math.PI/2;ball(r,a.m,0,0,0,o)};
+   seg(p,.014);p.tip=new T.Group();p.tip.position.z=-.047;p.add(p.tip);seg(p.tip,.012);ball(.01,a.m,0,0,-.047,p.tip);
    if(!k)p.rotation.y=i?.8:-.8;return p});return h});
- a.arm=[0,1,2,3].map(i=>mesh(new T.CylinderGeometry(.022,.028,1,10),a.m,0,0,0,a.g));return a}
+ a.bi=[0,1].map(()=>ball(.062,a.m,0,0,0,a.g));a.arm=[0,1,2,3].map(i=>mesh(new T.CylinderGeometry(.036,.048,1,14),a.m,0,0,0,a.g));return a}
 function pose(a,head,yaw,hands,q,f,hq,bt){a.head.position.copy(head);if(hq)a.head.quaternion.fromArray(hq);else a.head.rotation.y=yaw;
  let turn=a.by===undefined?0:Math.atan2(Math.sin(yaw-a.by),Math.cos(yaw-a.by));a.by=a.by===undefined?yaw:a.by+turn*.05+Math.sign(turn)*Math.max(0,Math.abs(turn)-1.1);
  a.body.position.copy(head).add(V(0,-.35,.07).applyAxisAngle(UP,a.by));a.body.rotation.set(0,a.by,0);
  if(bt){const c=V(...bt[0]);a.body.position.copy(c);const up=head.clone().sub(c).normalize();a.body.quaternion.premultiply(new T.Quaternion().setFromUnitVectors(UP,up))}a.tag&&(a.tag.position.copy(head).y+=.4);
- hands.forEach((p,i)=>{const h=a.h[i];h.position.copy(p);if(q){h.quaternion.fromArray(q[i]);h.f.forEach((o,k)=>o.rotation.x=-f[i][k]*1.4)}
+ hands.forEach((p,i)=>{const h=a.h[i];h.position.copy(p);if(q){h.quaternion.fromArray(q[i]);h.f.forEach((o,k)=>(o.rotation.x=-f[i][k]*.8,o.tip.rotation.x=-f[i][k]*1.1))}
   const s=V(i?.22:-.22,-.27,0).applyAxisAngle(UP,a.by).add(head),e=s.clone().lerp(p,.5).add(V(i?.12:-.12,-.06,.08).applyAxisAngle(UP,a.by));
   if(bt){e.fromArray(bt[i+1]);s.copy(V(i?.22:-.22,.08,0).applyQuaternion(a.body.quaternion).add(a.body.position))}
+  a.bi[i].position.copy(s).lerp(e,.5);
   [[s,e],[e,p]].forEach(([u,w],j)=>{const c=a.arm[i*2+j],d=w.clone().sub(u);c.position.copy(u).addScaledVector(d,.5);c.scale.y=d.length()||.01;c.quaternion.setFromUnitVectors(UP,d.normalize())})})}
 
 const colors=['#8b5a2b','#e33','#f90','#fd2','#2b4','#29e','#94d','#eee'];
@@ -156,7 +158,7 @@ const paint=panel(1,.75,P=>{text(P,'Цвет обезьяны',230,80,48);colors
 paint.mesh.position.set(-1.5,1.2,-4.97);paint.mesh.scale.setScalar(.9);
 
 // ---------- инфекция и кетчуп-рулетка ----------
-let inf={n:0,it:null},slide=0;
+let inf={n:0,it:null},slide=0,kick=false;
 const myId=()=>peer&&peer.open?peer.id:'me';
 const everyone=()=>[[myId(),headWorld().toArray()],...Object.entries(states).map(([id,v])=>[id,v.h])];
 const bug=panel(.34,.26,P=>button(P,'INFECTION',30,60,740,480,()=>{const ids=everyone().map(p=>p[0]);inf={n:inf.n+1,it:inf.it?null:ids[Math.random()*ids.length|0]}},'#c23b10'));
@@ -168,9 +170,12 @@ function party(dt,head){
  inf.wait=(inf.n===inf.last?inf.wait-dt:2);inf.last=inf.n;
  if(lava&&inf.wait<0)for(const[id,v]of Object.entries(states)){if(hands.some(h=>h.pos.distanceTo(V(...v.h))<.35)){inf={n:inf.n+1,it:id};break}}
  // лёд
- const h=(-100-head.z)/2,feet=rig.position.y+(sink||0);
- if(head.x>-6&&head.x<-2&&head.z<-100&&head.z>-112&&feet<h+.15&&feet>h-.8){slide=Math.min(9,slide+8*dt);rig.position.y=h-(sink||0);vel.y=0}else slide*=.93;
+ const feet=rig.position.y+(sink||0);let on=null;
+ for(const r of ramps){const[a,b,z0,z1,h0,h1]=r;if(head.x>a&&head.x<b&&head.z>=z0&&head.z<z1){const y=h0+(h1-h0)*(head.z-z0)/(z1-z0);if(feet<y+.25&&feet>y-.9){on=r;rig.position.y=y-(sink||0);vel.y=0;break}}}
+ if(on){slide=Math.max(3,Math.min(16,slide+(on[4]-on[5])/(on[3]-on[2])*16*dt));kick=on[5]>on[4]}
+ else{if(kick&&slide>5){vel.set(0,slide*.5,slide*.9);slide=0}kick=false;slide*=.93}
  rig.position.z+=slide*dt;
+ if(head.x>21&&head.x<39&&head.z>-99&&head.z<-71&&rig.position.y+(sink||0)<1){rig.position.y=1-(sink||0);vel.set(0,0,0);slide=0}
  // снегопад
  for(const f of flakes){const a=f.geometry.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)-dt*(.8+i%5*.15);if(y<0)y+=12;a.setY(i,y)}a.needsUpdate=true}
 }
@@ -183,26 +188,36 @@ for(let i=0;i<40;i++){const x=rnd()*74-37,z=rnd()*74-37,h=3+rnd()*3;if((Math.abs
 const W='#b98f5c';
 for(const[x,w]of[[-2.25,.5],[.85,3.3]])box(x,4.15,15.6,w,2,.2,W,true);
 box(-1.4,4.95,15.6,1.2,.4,.2,W,true);
-const door=box(-2,3.95,15.1,.1,1.6,1,'#6b3f22',true,false);
+const door=new T.Group();door.position.set(-2,3.15,15.6);S.add(door);mesh(new T.BoxGeometry(1.2,1.6,.1),std('#6b3f22'),.6,.8,0,door);ball(.05,std('#e8b923'),1.05,.8,.09,door);ball(.05,std('#e8b923'),1.05,.8,-.09,door);
+const doorBox=new T.Box3(V(-2,3.15,15.5),V(-.8,4.75,15.7));boxes.push(doorBox);let doorOpen=false,doorWait=0;
+for(const x of[-1.85,1.85]){box(x,3.35,19.2,.95,.4,1.9,'#7a4a30',true);box(x,3.6,19.2,.9,.12,1.8,'#c0392b',false,false);box(x,3.72,19.85,.65,.14,.4,'#f5f5f5',false,false)}
+function doorTick(dt){doorWait-=dt;const c=doorOpen?V(-2,3.95,16.2):V(-1.4,3.95,15.6);
+ if(doorWait<0&&hands.some(h=>h.pad&&(h.pos.distanceTo(c)<.5||h.raw.distanceTo(c)<.5))){doorOpen=!doorOpen;doorWait=1.2;const k=boxes.indexOf(doorBox);if(doorOpen)boxes.splice(k,1);else boxes.push(doorBox)}
+ door.rotation.y+=((doorOpen?-Math.PI/2:0)-door.rotation.y)*Math.min(1,dt*6)}
 box(0,3.55,20.4,5,.8,.2,W,true);box(0,4.9,20.4,5,.5,.2,W,true);for(const x of[-1.75,1.75])box(x,4.3,20.4,1.5,.7,.2,W,true);
 for(const x of[-1,0,1])box(x,4.3,20.4,.08,.7,.08,'#eeeeee',false,false);
 
 // ---------- снег и гора ----------
 box(0,4.45,2,10.8,.1,14.8,'#eef4fa',false,false);
-box(0,-1,-100,44,2,48,'#eef4fa',false);
-for(const[x,z,w,d]of[[0,-124,44,1],[0,-76,44,1],[-22,-100,1,48],[22,-100,1,48]])box(x,5,z,w,10,d,'#77808c',true);
+box(28,-1,-125,100,2,118,'#eef4fa',false);
+for(const[x,z,w,d]of[[28,-184,100,1],[28,-66,100,1],[-22,-125,1,118],[78,-125,1,118]])box(x,5,z,w,10,d,'#77808c',true);
+box(30,19.5,-167,12,1,10,'#dfe8f2',false);for(const x of[25,35])box(x,9.5,-170,1,19,1,'#77808c',true);
+const iceM=new T.MeshStandardMaterial({color:'#9fdcff',roughness:.05,metalness:.3}),ramps=[[-6,-2,-112,-100,6,0],[25,35,-162,-122,20,2],[25,35,-122,-116,2,4]];
+for(const[a,b,z0,z1,h0,h1]of ramps.slice(1))mesh(new T.BoxGeometry(b-a,.15,Math.hypot(z1-z0,h0-h1)),iceM,(a+b)/2,(h0+h1)/2-.1,(z0+z1)/2).rotation.x=Math.atan((h0-h1)/(z1-z0));
+box(30,.5,-85,18,1,28,'#c0392b',false);
+mesh(new T.CylinderGeometry(.9,.9,.04,32),std('#ffb300'),18,.03,-95);const upL=label('НАВЕРХ');upL.position.set(18,1.8,-95);S.add(upL);
 box(0,3,-116,14,6,8,'#dfe8f2',false);
 for(let i=0;i<24;i++)box(4,(i+1)/8,-100.25-i*.5,4,(i+1)/4,.5,i%2?'#cfd8e4':'#eef4fa');
 mesh(new T.BoxGeometry(4,.1,13.42),new T.MeshStandardMaterial({color:'#9fdcff',roughness:.05,metalness:.3}),-4,2.95,-106).rotation.x=Math.atan(.5);
 for(const[x,z]of[[-16,-88],[-12,-110],[14,-112],[16,-92],[-15,-118],[12,-82],[-8,-82]]){box(x,1.5,z,.6,3,.6,'#5d3b22',true);for(let k=0;k<3;k++)mesh(leaf,std('#e8f2ee'),x,3+k,z).scale.setScalar(1-k*.22)}
-for(const[x,z,r]of[[-30,-130,16],[5,-140,22],[34,-118,15]]){mesh(new T.ConeGeometry(r,r*1.4,7),std('#8a94a3'),x,r*.7,z);mesh(new T.ConeGeometry(r*.4,r*.56,7),std('#ffffff'),x,r*1.14,z)}
+for(const[x,z,r]of[[-30,-130,16],[0,-160,22],[62,-140,18]]){mesh(new T.ConeGeometry(r,r*1.4,7),std('#8a94a3'),x,r*.7,z);mesh(new T.ConeGeometry(r*.4,r*.56,7),std('#ffffff'),x,r*1.14,z)}
 for(const[x,z,t]of[[-8.3,-1.4,'MOUNTAIN'],[8,-90,'REGULAR']]){mesh(new T.CylinderGeometry(.7,.7,.04,32),std('#4fc3f7'),x,.03,z);const l=label(t);l.position.set(x,1.8,z);S.add(l)}
-const flakes=[[0,0,70],[0,-100,44]].map(([cx,cz,size])=>{const a=[];while(a.length<4500){const x=cx+(Math.random()-.5)*size,z=cz+(Math.random()-.5)*size;if(Math.abs(x)<5.5&&z>-5.5&&z<9.5||x<-5&&x>-10&&z>-3&&z<0)continue;a.push(x,Math.random()*12,z)}
+const flakes=[[0,0,70],[28,-125,100]].map(([cx,cz,size])=>{const a=[];while(a.length<4500){const x=cx+(Math.random()-.5)*size,z=cz+(Math.random()-.5)*size;if(Math.abs(x)<5.5&&z>-5.5&&z<9.5||x<-5&&x>-10&&z>-3&&z<0)continue;a.push(x,Math.random()*12,z)}
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(a,3));const p=new T.Points(g,new T.PointsMaterial({color:'#ffffff',size:.07}));p.frustumCulled=false;S.add(p);return p});
 
 // ---------- камера ----------
-const rt=new T.WebGLRenderTarget(480,270),shot=new T.PerspectiveCamera(65,16/9,.1,80);S.add(shot);
-const film=document.createElement('canvas');film.width=480;film.height=270;const fg2=film.getContext('2d'),px=new Uint8Array(480*270*4);
+const rt=new T.WebGLRenderTarget(320,180),shot=new T.PerspectiveCamera(65,16/9,.1,80);S.add(shot);
+const film=document.createElement('canvas');film.width=320;film.height=180;const fg2=film.getContext('2d'),px=new Uint8Array(320*180*4);
 let camOn=false,rec=null,photo=false,tick=0;
 const holder=new T.Group();S.add(holder);holder.visible=false;mesh(new T.BoxGeometry(.2,.13,.05),std('#222222'),0,0,0,holder);
 mesh(new T.PlaneGeometry(.18,.1),new T.MeshBasicMaterial({map:rt.texture}),0,0,.027,holder);
@@ -214,13 +229,16 @@ const camPanel=panel(.45,.4,P=>{
   if(!window.MediaRecorder||!film.captureStream)return;const parts=[],r=new MediaRecorder(film.captureStream(15));
   r.ondataavailable=e=>parts.push(e.data);r.onstop=()=>save(new Blob(parts,{type:r.mimeType}),'chips-'+Date.now()+(r.mimeType.includes('mp4')?'.mp4':'.webm'));r.start();rec=r},'#8a3b2e')});
 camPanel.mesh.position.set(1.3,.65,-4.97);
-function snap(dt){const h=hands.find(h=>h.side==0&&h.pad);holder.visible=camOn&&!!h;if(!holder.visible)return;
+const camBtns=[['ФОТО',-.055,'#2e5c44',1],['ВИДЕО',.055,'#8a3b2e',2]].map(([t,x,c,i])=>{const o=mesh(new T.BoxGeometry(.08,.04,.04),std(c),x,.09,0,holder),l=label(t);l.scale.set(.16,.04,1);l.position.set(x,.135,0);holder.add(l);return{o,i,in:false}});
+function snap(dt){const r=hands.find(h=>h.side==1&&h.pad);holder.updateMatrixWorld();
+ if(r&&holder.visible)for(const c of camBtns){const d=r.pos.distanceTo(c.o.getWorldPosition(V()));if(d<.055&&!c.in){camPanel.btn[c.i].fn();camPanel.redraw();c.in=true}else if(d>.09)c.in=false}
+const h=hands.find(h=>h.side==0&&h.pad);holder.visible=camOn&&!!h;if(!holder.visible)return;
  holder.position.copy(h.pos).y+=.12;h.ray.getWorldQuaternion(holder.quaternion);
- tick+=dt;if(tick<1/15&&!photo)return;tick=0;
+ tick+=dt;if(tick<1/10&&!photo)return;tick=0;
  holder.getWorldDirection(shot.position).multiplyScalar(-.06).add(holder.position);shot.quaternion.copy(holder.quaternion);
- holder.visible=false;myBody.head.visible=true;R.xr.enabled=false;R.setRenderTarget(rt);R.render(S,shot);
- if(rec||photo){R.readRenderTargetPixels(rt,0,0,480,270,px);const im=fg2.createImageData(480,270);for(let y=0;y<270;y++)im.data.set(px.subarray((269-y)*1920,(270-y)*1920),y*1920);fg2.putImageData(im,0,0)}
- R.setRenderTarget(null);R.xr.enabled=true;holder.visible=true;myBody.head.visible=false;
+ holder.visible=false;myBody.head.visible=true;const prev=R.getRenderTarget();R.shadowMap.autoUpdate=false;R.xr.enabled=false;R.setRenderTarget(rt);R.render(S,shot);
+ if(rec||photo){R.readRenderTargetPixels(rt,0,0,320,180,px);const im=fg2.createImageData(320,180);for(let y=0;y<180;y++)im.data.set(px.subarray((179-y)*1280,(180-y)*1280),y*1280);fg2.putImageData(im,0,0)}
+ R.setRenderTarget(prev);R.xr.enabled=true;R.shadowMap.autoUpdate=true;holder.visible=true;myBody.head.visible=false;
  if(photo){photo=false;film.toBlob(b=>save(b,'chips-'+Date.now()+'.png'))}}
 
 for(const[x,z,w,d]of[[0,-40,82,2],[0,40,82,2],[-40,0,2,82],[40,0,2,82]])box(x,6,z,w,12,d,'#6f6f72',true);
@@ -239,10 +257,11 @@ const video=window.tv=document.createElement('video');video.muted=true;video.pla
 const next=()=>{video.src=clips[++clip%3];video.play().catch(()=>{})};video.onended=next;video.onerror=()=>setTimeout(next,3000);video.play().catch(()=>{});
 box(-4.97,1.6,2,.05,1.5,2.5,'#111111',false,false);
 mesh(new T.PlaneGeometry(2.4,1.4),new T.MeshBasicMaterial({map:new T.VideoTexture(video),toneMapped:false}),-4.93,1.6,2).rotation.y=Math.PI/2;
-const poufs=[[-2.6,1.2,'#c0392b'],[-2.6,2.8,'#2a6fb0']].map(([x,z,c])=>{const o=ball(.42,std(c),x,.28,z);o.scale.set(1,.65,1);return o});
+const vtex=new T.VideoTexture(video);mesh(new T.BoxGeometry(1.5,.9,.06),std('#111111'),.7,4.2,15.73);mesh(new T.PlaneGeometry(1.4,.8),new T.MeshBasicMaterial({map:vtex,toneMapped:false}),.7,4.2,15.77);
+const poufs=[[-2.4,.5,'#c0392b'],[-2.4,2,'#2a6fb0'],[-2.4,3.5,'#27ae60'],[-.8,2,'#8e44ad']].map(([x,z,c])=>{const o=ball(.56,std(c),x,.36,z);o.scale.set(1,.65,1);return o});
 
 const tv_=panel(.9,.28,P=>button(P,'▶ Следующее видео',20,40,760,520,()=>next()));tv_.mesh.position.set(-4.93,.68,2);tv_.mesh.rotation.y=Math.PI/2;tv_.redraw();
-const pads=[{x:-8.3,z:-1.4,tx:0,tz:-90},{x:8,z:-90,tx:-4,tz:-1.4},{x:3.5,z:7,tx:0,tz:-3}];
+const pads=[{x:18,z:-95,tx:30,tz:-167,ty:19.6},{x:-8.3,z:-1.4,tx:0,tz:-90},{x:8,z:-90,tx:-4,tz:-1.4},{x:3.5,z:7,tx:0,tz:-3}];
 mesh(new T.CylinderGeometry(.7,.7,.04,32),new T.MeshStandardMaterial({color:'#2ecc71',emissive:'#2ecc71',emissiveIntensity:.6}),3.5,.03,7);
 const padName=label('REGULAR');padName.position.set(3.5,1.8,7);S.add(padName);
 let mic=null,deaf=false;const calls={},audios=new Set();
@@ -303,7 +322,7 @@ const vel=V(),clock=new T.Clock();let sink=null,turned=false,seat=null,cool=0;
 const headWorld=()=>rig.localToWorld(cam.position.clone());
 panels.forEach(p=>p.redraw());
 for(const o of S.children)if(o.geometry===leaf){const p=o.position,r=o.scale.x;boxes.push(new T.Box3(V(p.x-r,p.y-r,p.z-r),V(p.x+r,p.y+r*.5,p.z+r)))}
-for(const o of poufs)boxes.push(new T.Box3(V(o.position.x-.3,0,o.position.z-.3),V(o.position.x+.3,.3,o.position.z+.3)));
+for(const o of poufs)boxes.push(new T.Box3(V(o.position.x-.4,0,o.position.z-.4),V(o.position.x+.4,.45,o.position.z+.4)));
 
 R.setAnimationLoop((time,frame)=>{const dt=Math.min(clock.getDelta(),.05);
  if(!R.xr.isPresenting){R.render(S,cam);return}
@@ -337,7 +356,10 @@ R.setAnimationLoop((time,frame)=>{const dt=Math.min(clock.getDelta(),.05);
  if(Math.abs(x)<.3)turned=false;
  rig.updateMatrixWorld(true);
  const head=headWorld();
- for(const h of hands){const d=want(h);const before=h.grip.position.clone(),sp=h.prevLocal?before.distanceTo(h.prevLocal)/dt:0;h.speed=sp;h.prevLocal=before;h.raw.copy(h.grip.getWorldPosition(V()));h.pos.copy(h.contact?h.last:d);if(!h.contact)collide(h.pos,.085)}
+ for(const h of hands){const d=want(h);const before=h.grip.position.clone(),sp=h.prevLocal?before.distanceTo(h.prevLocal)/dt:0;h.speed=sp;h.prevLocal=before;h.raw.copy(h.grip.getWorldPosition(V()));if(h.contact)h.pos.copy(h.last);
+  else if(h.wall&&d.distanceTo(h.wall)<.25&&d.clone().sub(h.wall).dot(h.wn)<.02)h.pos.copy(h.wall);
+  else{h.wall=null;if(!h.pad||h.pos.distanceTo(d)>.8)h.pos.copy(d);const N=Math.min(20,Math.ceil(h.pos.distanceTo(d)/.04)||1);
+   for(let k=N;k>0;k--){h.pos.lerp(d,1/k);const b4=h.pos.clone();if(collide(h.pos,.07)&&k==1){const n=h.pos.clone().sub(b4).normalize();if(Math.abs(n.y)<.5){h.wall=h.pos.clone();h.wn=n}}}}}
 
  if(rh&&hit(rh,5))sink=Math.max(0,cam.position.y-1);
  point();
@@ -367,8 +389,8 @@ R.setAnimationLoop((time,frame)=>{const dt=Math.min(clock.getDelta(),.05);
  if(rh&&hit(rh,4)){seat=null}
 
  const asleep=!seat&&Math.hypot(head.x-m.x,head.z-m.z)>1.8;zz.visible=asleep;mini.head.rotation.z=asleep?.6:0;mini.head.position.y=asleep?.45:.55;
- for(const o of poufs){const sit=Math.hypot(head.x-o.position.x,head.z-o.position.z)<.45&&head.y<.8,press=hands.some(h=>h.pos.distanceTo(o.position)<.45),t=sit?.3:press?.45:.65;
-  o.scale.y+=(t-o.scale.y)*Math.min(1,dt*9);o.scale.x=o.scale.z=1+(.65-o.scale.y)*.5;o.position.y=.42*o.scale.y}
+ for(const o of poufs){const sit=Math.hypot(head.x-o.position.x,head.z-o.position.z)<.45&&head.y<.8,press=hands.some(h=>h.pos.distanceTo(o.position)<.45),t=sit?.52:press?.59:.65;
+  o.scale.y+=(t-o.scale.y)*Math.min(1,dt*9);o.scale.x=o.scale.z=1+(.65-o.scale.y)*.5;o.position.y=.56*o.scale.y}
  const q=hands.map(h=>h.grip.getWorldQuaternion(new T.Quaternion()).toArray()),
   fg=hands.map(h=>[h.pad?.buttons[4]?.touched||h.pad?.buttons[5]?.touched?1:0,h.pad?.buttons[0]?.value||0,h.pad?.buttons[1]?.value||0]);
  const hq=cam.getWorldQuaternion(new T.Quaternion()).toArray();
@@ -383,7 +405,7 @@ R.setAnimationLoop((time,frame)=>{const dt=Math.min(clock.getDelta(),.05);
  refl.g.visible=head.x>.2&&Math.abs(head.z)<2.5;pose(refl,flip(head),-yaw,o.map(i=>flip(hands[i].pos)),o.map(i=>mq(q[i])),o.map(i=>fg[i]),mq(hq),bt&&[bt[0],...o.map(i=>bt[i+1])].map(a=>[10-a[0],a[1],a[2]]));
  const r=v=>v.toArray().map(n=>+n.toFixed(2));
  party(dt,head);
- snap(dt);
+ snap(dt);doorTick(dt);
  myState={inf:{n:inf.n,it:inf.it},bt,hq,q,f:fg,k:me.k,n:me.n,c:me.c,h:r(head),y:yaw,a:hands.map(h=>r(h.pos)),m:r(m),my:mini.g.rotation.y};
  for(const id in states){const s=states[id];let o=remotes[id];
   if(!o)o=remotes[id]={a:avatar(),b:tiny(avatar())};
