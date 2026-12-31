@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" translate="no"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>chips game</title><link rel="manifest" href="manifest.json">
 <style>body{margin:0;overflow:hidden;font-family:sans-serif}#i{position:fixed;top:0;left:0;right:0;padding:12px;background:#173d2bdd;color:#ffe9a8}</style></head><body>
-<div id="i"><b>chips game v14</b><div id="err"></div><br>Открой в браузере VR-шлема и нажми «Enter VR». Руки: отталкивайся от пола и стен. Правый стик: поворот. Курок/щипок по лучу: нажать кнопку. Grip: взять малыша. A: ссадить его. B: подстроить рост.</div>
+<div id="i"><b>chips game v16</b><div id="err"></div><br>Открой в браузере VR-шлема и нажми «Enter VR». Руки: отталкивайся от пола и стен. Правый стик: поворот. Курок/щипок по лучу: нажать кнопку. Grip: взять малыша. A: ссадить его. B: подстроить рост. X/Y: мод-меню.</div>
 <script>onerror=(m,f,l)=>{document.getElementById("err").textContent="Ошибка: "+m+" (строка "+l+")"}</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -47,7 +47,7 @@ let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
 const leaf=new T.ConeGeometry(1.8,3,9),lm=[new T.MeshStandardMaterial({map:skin('#2f6b35',false)}),new T.MeshStandardMaterial({map:skin('#3f7f38',false)})];
 for(let i=0;i<70;i++){const x=rnd()*70-35,z=rnd()*65-25,h=4+rnd()*4;if((Math.abs(x)<9&&z<12)||(Math.abs(x)<5&&z>12&&z<24))continue;
  box(x,h/2,z,.7,h,.7,'#6b4528',true);for(let k=0;k<3;k++){const c=mesh(leaf,lm[i%2],x,h+k*1.1,z);c.scale.setScalar(1.2-k*.25)}}
-box(0,4,19.8,1.4,8,1.4,'#5d3b22',true);box(0,3,18,5,.3,5,'#a9774a',true);
+box(0,1.45,19.8,1.4,2.9,1.4,'#5d3b22',true);box(0,3,18,5,.3,5,'#a9774a',true);
 for(const x of[-2.4,2.4])box(x,4,18,.2,1.8,4.8,'#b98f5c',true);box(0,5.3,18,5.6,.3,5.6,'#8a3b2e',true);
 for(let i=0;i<5;i++)box(-1.5,.3+i*.6,12.6+i*.65,1.3,.2,.7,'#8a6238',true);
 box(0,.69,-4.35,1.6,.06,.95,'#5b3a22',true);for(const x of[-.72,.72])box(x,.33,-4.35,.08,.66,.8,'#3a2516',true,false);
@@ -229,13 +229,14 @@ const camPanel=panel(.45,.4,P=>{
   if(!window.MediaRecorder||!film.captureStream)return;const parts=[],r=new MediaRecorder(film.captureStream(15));
   r.ondataavailable=e=>parts.push(e.data);r.onstop=()=>save(new Blob(parts,{type:r.mimeType}),'chips-'+Date.now()+(r.mimeType.includes('mp4')?'.mp4':'.webm'));r.start();rec=r},'#8a3b2e')});
 camPanel.mesh.position.set(1.3,.65,-4.97);
-const camBtns=[['ФОТО',-.055,'#2e5c44',1],['ВИДЕО',.055,'#8a3b2e',2]].map(([t,x,c,i])=>{const o=mesh(new T.BoxGeometry(.08,.04,.04),std(c),x,.09,0,holder),l=label(t);l.scale.set(.16,.04,1);l.position.set(x,.135,0);holder.add(l);return{o,i,in:false}});
-function snap(dt){const r=hands.find(h=>h.side==1&&h.pad);holder.updateMatrixWorld();
- if(r&&holder.visible)for(const c of camBtns){const d=r.pos.distanceTo(c.o.getWorldPosition(V()));if(d<.055&&!c.in){camPanel.btn[c.i].fn();camPanel.redraw();c.in=true}else if(d>.09)c.in=false}
+const camBtns=[['ФОТО',-.085,'#2e5c44',1],['РАЗВОРОТ',0,'#444a55',3],['ВИДЕО',.085,'#8a3b2e',2]].map(([t,x,c,i])=>{const o=mesh(new T.BoxGeometry(.08,.04,.04),std(c),x,.09,0,holder),l=label(t);l.scale.set(.16,.04,1);l.position.set(x,.135,0);holder.add(l);return{o,i,in:false}});
+let selfie=false;const dot=mesh(new T.CircleGeometry(.014,20),new T.MeshBasicMaterial({color:'#ff1010',toneMapped:false,fog:false}),.078,.043,.029,holder);dot.visible=false;
+function snap(dt){dot.visible=!!rec;const r=hands.find(h=>h.side==1&&h.pad);holder.updateMatrixWorld();
+ if(r&&holder.visible)for(const c of camBtns){const d=r.pos.distanceTo(c.o.getWorldPosition(V()));if(d<.055&&!c.in){if(c.i==3)selfie=!selfie;else{camPanel.btn[c.i].fn();camPanel.redraw()}c.in=true}else if(d>.09)c.in=false}
 const h=hands.find(h=>h.side==0&&h.pad);holder.visible=camOn&&!!h;if(!holder.visible)return;
  holder.position.copy(h.pos).y+=.12;h.ray.getWorldQuaternion(holder.quaternion);
  tick+=dt;if(tick<1/10&&!photo)return;tick=0;
- holder.getWorldDirection(shot.position).multiplyScalar(-.06).add(holder.position);shot.quaternion.copy(holder.quaternion);
+ holder.getWorldDirection(shot.position).multiplyScalar(selfie?.06:-.06).add(holder.position);shot.quaternion.copy(holder.quaternion);if(selfie)shot.rotateY(Math.PI);
  holder.visible=false;myBody.head.visible=true;const prev=R.getRenderTarget();R.shadowMap.autoUpdate=false;R.xr.enabled=false;R.setRenderTarget(rt);R.render(S,shot);
  if(rec||photo){R.readRenderTargetPixels(rt,0,0,320,180,px);const im=fg2.createImageData(320,180);for(let y=0;y<180;y++)im.data.set(px.subarray((179-y)*1280,(180-y)*1280),y*1280);fg2.putImageData(im,0,0)}
  R.setRenderTarget(prev);R.xr.enabled=true;R.shadowMap.autoUpdate=true;holder.visible=true;myBody.head.visible=false;
@@ -258,10 +259,11 @@ const next=()=>{video.src=clips[++clip%3];video.play().catch(()=>{})};video.onen
 box(-4.97,1.6,2,.05,1.5,2.5,'#111111',false,false);
 mesh(new T.PlaneGeometry(2.4,1.4),new T.MeshBasicMaterial({map:new T.VideoTexture(video),toneMapped:false}),-4.93,1.6,2).rotation.y=Math.PI/2;
 const vtex=new T.VideoTexture(video);mesh(new T.BoxGeometry(1.5,.9,.06),std('#111111'),.7,4.2,15.73);mesh(new T.PlaneGeometry(1.4,.8),new T.MeshBasicMaterial({map:vtex,toneMapped:false}),.7,4.2,15.77);
-const poufs=[[-2.4,.5,'#c0392b'],[-2.4,2,'#2a6fb0'],[-2.4,3.5,'#27ae60'],[-.8,2,'#8e44ad']].map(([x,z,c])=>{const o=ball(.56,std(c),x,.36,z);o.scale.set(1,.65,1);return o});
+const poufs=[[-2.4,.5],[-2.4,2],[-2.4,3.5],[-.8,2]].map(([x,z])=>{const g=new T.Group(),m=std('#8a8d91');g.position.set(x,0,z);g.rotation.y=Math.PI/2;S.add(g);
+ mesh(new T.BoxGeometry(.9,.35,.85),m,0,.2,0,g);mesh(new T.BoxGeometry(.9,.75,.22),m,0,.62,.4,g);for(const k of[-.45,.45])mesh(new T.BoxGeometry(.16,.22,.85),m,k,.45,0,g);return g});
 
 const tv_=panel(.9,.28,P=>button(P,'▶ Следующее видео',20,40,760,520,()=>next()));tv_.mesh.position.set(-4.93,.68,2);tv_.mesh.rotation.y=Math.PI/2;tv_.redraw();
-const pads=[{x:18,z:-95,tx:30,tz:-167,ty:19.6},{x:-8.3,z:-1.4,tx:0,tz:-90},{x:8,z:-90,tx:-4,tz:-1.4},{x:3.5,z:7,tx:0,tz:-3}];
+const pads=[{x:18,z:-95,tx:30,tz:-167,ty:20.05},{x:-8.3,z:-1.4,tx:0,tz:-90},{x:8,z:-90,tx:-4,tz:-1.4},{x:3.5,z:7,tx:0,tz:-3}];
 mesh(new T.CylinderGeometry(.7,.7,.04,32),new T.MeshStandardMaterial({color:'#2ecc71',emissive:'#2ecc71',emissiveIntensity:.6}),3.5,.03,7);
 const padName=label('REGULAR');padName.position.set(3.5,1.8,7);S.add(padName);
 let mic=null,deaf=false;const calls={},audios=new Set();
@@ -324,6 +326,19 @@ panels.forEach(p=>p.redraw());
 for(const o of S.children)if(o.geometry===leaf){const p=o.position,r=o.scale.x;boxes.push(new T.Box3(V(p.x-r,p.y-r,p.z-r),V(p.x+r,p.y+r*.5,p.z+r)))}
 for(const o of poufs)boxes.push(new T.Box3(V(o.position.x-.4,0,o.position.z-.4),V(o.position.x+.4,.45,o.position.z+.4)));
 
+const mods={fly:false,noclip:false,speed:false};
+const menu=panel(.34,.3,P=>{text(P,'МОД-МЕНЮ',230,70,56);[['fly','Fly (правый курок)'],['noclip','Noclip'],['speed','Speed boost']].forEach(([k,n],i)=>button(P,n+(mods[k]?': ВКЛ':': выкл'),50,110+i*160,700,140,()=>mods[k]=!mods[k],mods[k]?'#b8742a':'#2e5c44'))});
+menu.mesh.visible=false;
+let track=0,radioMsg='Выбери трек';const audio=document.createElement('audio'),files=[1,2,3,4,5].map(i=>'track'+i+'.mp3');
+function playTrack(i){track=(i+5)%5;audio.src=files[track];radioMsg='Играет '+files[track];const p=audio.play();if(p)p.catch(()=>{radioMsg='Нет файла '+files[track];radio.redraw()});radio.redraw()}
+const radio=panel(.7,.4,P=>{text(P,'РАДИО',320,90,60);text(P,radioMsg,60,210,44);
+ button(P,'⏮',40,300,220,220,()=>playTrack(track-1));
+ button(P,audio.src&&!audio.paused?'⏸':'▶',290,300,220,220,()=>{if(!audio.src)playTrack(0);else if(audio.paused)audio.play();else audio.pause()});
+ button(P,'⏭',540,300,220,220,()=>playTrack(track+1))});
+audio.onended=()=>playTrack(track+1);audio.onerror=()=>{radioMsg='Нет файла '+files[track];radio.redraw()};
+box(.2,3.75,20,1,.08,.55,'#8a6238',true);box(.2,3.43,20,.1,.56,.1,'#5b3a22',true,false);box(.2,4,20.12,.8,.46,.12,'#3a3f46',false,false);
+radio.mesh.position.set(.2,4.02,20.04);radio.mesh.rotation.y=Math.PI;radio.mesh.scale.setScalar(.95);
+menu.redraw();radio.redraw();
 R.setAnimationLoop((time,frame)=>{const dt=Math.min(clock.getDelta(),.05);
  if(!R.xr.isPresenting){R.render(S,cam);return}
  rig.updateMatrixWorld(true);
@@ -331,25 +346,29 @@ R.setAnimationLoop((time,frame)=>{const dt=Math.min(clock.getDelta(),.05);
  if(sink===null&&cam.position.y>.5)sink=Math.max(0,cam.position.y-1);
  const fwd=cam.getWorldDirection(V()),yaw=Math.atan2(-fwd.x,-fwd.z);
  const want=h=>rig.localToWorld(h.grip.position.clone().sub(cam.position).multiplyScalar(1.35).add(cam.position));
- const move=V();let touching=0;
+ const move=V();let touching=0,onFloor=false;
  for(const h of hands){
   if(!h.pad)continue;
   const d=want(h);
-  if(h.contact&&(d.clone().sub(h.last).dot(h.nor)>.02||d.distanceTo(h.last)>1))h.contact=false;
-  if(h.contact){move.add(h.last).sub(d);touching++}
-  else{const p=d.clone();if(collide(p,.085)){const n=p.clone().sub(d).normalize();if(n.y>.5){h.contact=true;h.last.copy(p);h.nor.copy(n);move.add(p).sub(d);touching++}}}
+  if(h.contact&&(mods.noclip||d.clone().sub(h.last).dot(h.nor)>.02||d.distanceTo(h.last)>1))h.contact=false;
+  if(h.contact){const c=h.last.clone().sub(d);if(h.nor.y<.5)c.y=0;else onFloor=true;move.add(c);touching++}
+  else if(!mods.noclip){const p=d.clone();if(collide(p,.085)){const n=p.clone().sub(d).normalize();if(n.y>-.5){h.contact=true;h.last.copy(p);h.nor.copy(n);const c=p.clone().sub(d);if(n.y<.5)c.y=0;else onFloor=true;move.add(c);touching++}}}
  }
- if(touching){move.divideScalar(touching);rig.position.add(move);vel.lerp(move.divideScalar(dt),.3).clampLength(0,7)}
- else{vel.y-=9.8*dt;rig.position.addScaledVector(vel,dt)}
+ const fh=hands.find(h=>h.side==1&&h.pad),flying=mods.fly&&fh&&down(fh,0),boost=mods.speed?2:1;
+ if(flying){vel.set(0,0,0);rig.position.addScaledVector(V(0,0,-1).applyQuaternion(fh.ray.getWorldQuaternion(new T.Quaternion())),5*boost*dt);hands.forEach(h=>h.contact=false)}
+ else if(touching){move.divideScalar(touching);rig.position.add(move);
+  if(mods.speed){const extra=V(move.x,0,move.z);rig.position.add(extra);hands.forEach(h=>h.contact&&h.last.add(extra))}
+  const fall=vel.y-9.8*dt;vel.lerp(move.clone().multiplyScalar(boost/dt),.3).clampLength(0,7*boost);if(!onFloor&&!mods.fly){vel.y=fall;rig.position.y+=fall*dt}}
+ else{if(mods.fly||mods.noclip)vel.multiplyScalar(.9);else vel.y-=9.8*dt;rig.position.addScaledVector(vel,dt)}
  rig.updateMatrixWorld(true);
  {
-  const a=headWorld(),p=a.clone();if(collide(p,.18)){const push=p.sub(a);rig.position.add(push);push.normalize();vel.addScaledVector(push,-Math.min(0,vel.dot(push)))}
+  const a=headWorld(),p=a.clone();if(!mods.noclip&&collide(p,.18)){const push=p.sub(a);rig.position.add(push);push.normalize();vel.addScaledVector(push,-Math.min(0,vel.dot(push)))}
   const f=rig.position;
-  for(const b of boxes)if(f.x>b.min.x&&f.x<b.max.x&&f.z>b.min.z&&f.z<b.max.z&&f.y+(sink||0)<b.max.y&&f.y+(sink||0)>b.max.y-.3){f.y=b.max.y-(sink||0);if(vel.y<0){vel.y=0;vel.multiplyScalar(.9)}}
+  if(!mods.noclip)for(const b of boxes)if(f.x>b.min.x&&f.x<b.max.x&&f.z>b.min.z&&f.z<b.max.z&&f.y+(sink||0)<b.max.y&&f.y+(sink||0)>b.max.y-.3){f.y=b.max.y-(sink||0);if(vel.y<0){vel.y=0;vel.multiplyScalar(.9)}}
  }
  if(rig.position.y<-10){rig.position.set(0,0,-3);vel.set(0,0,0)}
 
- for(const p of pads)if(Math.hypot(headWorld().x-p.x,headWorld().z-p.z)<.7){const a=headWorld();rig.position.x+=p.tx-a.x;rig.position.z+=p.tz-a.z;rig.position.y=0;vel.set(0,0,0);hands.forEach(h=>h.contact=false);rig.updateMatrixWorld(true);break}
+ for(const p of pads)if(Math.hypot(headWorld().x-p.x,headWorld().z-p.z)<.7){const a=headWorld();rig.position.x+=p.tx-a.x;rig.position.z+=p.tz-a.z;rig.position.y=p.ty?p.ty-(sink||0):0;vel.set(0,0,0);slide=0;kick=false;hands.forEach(h=>{h.contact=false;h.wall=null});rig.updateMatrixWorld(true);break}
  // поворот
  const rh=hands.find(h=>h.side==1&&h.pad),x=rh?.pad.axes[2]||0;
  if(Math.abs(x)>.7&&!turned){const a=headWorld(),ang=x>0?-Math.PI/4:Math.PI/4;rig.position.sub(a).applyAxisAngle(UP,ang).add(a);rig.rotation.y+=ang;turned=true}
@@ -358,14 +377,17 @@ R.setAnimationLoop((time,frame)=>{const dt=Math.min(clock.getDelta(),.05);
  const head=headWorld();
  for(const h of hands){const d=want(h);const before=h.grip.position.clone(),sp=h.prevLocal?before.distanceTo(h.prevLocal)/dt:0;h.speed=sp;h.prevLocal=before;h.raw.copy(h.grip.getWorldPosition(V()));if(h.contact)h.pos.copy(h.last);
   else if(h.wall&&d.distanceTo(h.wall)<.25&&d.clone().sub(h.wall).dot(h.wn)<.02)h.pos.copy(h.wall);
-  else{h.wall=null;if(!h.pad||h.pos.distanceTo(d)>.8)h.pos.copy(d);const N=Math.min(20,Math.ceil(h.pos.distanceTo(d)/.04)||1);
+  else{h.wall=null;if(!h.pad||mods.noclip||h.pos.distanceTo(d)>.8)h.pos.copy(d);const N=Math.min(20,Math.ceil(h.pos.distanceTo(d)/.04)||1);
    for(let k=N;k>0;k--){h.pos.lerp(d,1/k);const b4=h.pos.clone();if(collide(h.pos,.07)&&k==1){const n=h.pos.clone().sub(b4).normalize();if(Math.abs(n.y)<.5){h.wall=h.pos.clone();h.wn=n}}}}}
 
  if(rh&&hit(rh,5))sink=Math.max(0,cam.position.y-1);
+ const lh=hands.find(h=>h.side==0&&h.pad);if(lh&&(hit(lh,4)||hit(lh,5)))menu.mesh.visible=!menu.mesh.visible;
+ if(lh){menu.mesh.position.copy(lh.pos).y+=.22;menu.mesh.lookAt(head)}
  point();
  // нажатия
  for(const P of panels){P.mesh.updateMatrixWorld();if(!P.mesh.visible)continue;
   for(const h of hands){
+   if(P===menu&&h.side==0)continue;
    const l=P.mesh.worldToLocal(h.pos.clone()),touch=Math.abs(l.z)<.07&&Math.abs(l.x)<P.w/2&&Math.abs(l.y)<P.h/2;
    if(touch&&!h.inside.has(P)){const px=(l.x/P.w+.5)*800,py=(.5-l.y/P.h)*600,b=P.btn.find(b=>px>b.x&&px<b.x+b.w&&py>b.y&&py<b.y+b.h);
     if(b){b.fn();panels.forEach(q=>q.redraw());h.pad?.hapticActuators?.[0]?.pulse(.5,40)}}
@@ -389,8 +411,8 @@ R.setAnimationLoop((time,frame)=>{const dt=Math.min(clock.getDelta(),.05);
  if(rh&&hit(rh,4)){seat=null}
 
  const asleep=!seat&&Math.hypot(head.x-m.x,head.z-m.z)>1.8;zz.visible=asleep;mini.head.rotation.z=asleep?.6:0;mini.head.position.y=asleep?.45:.55;
- for(const o of poufs){const sit=Math.hypot(head.x-o.position.x,head.z-o.position.z)<.45&&head.y<.8,press=hands.some(h=>h.pos.distanceTo(o.position)<.45),t=sit?.52:press?.59:.65;
-  o.scale.y+=(t-o.scale.y)*Math.min(1,dt*9);o.scale.x=o.scale.z=1+(.65-o.scale.y)*.5;o.position.y=.56*o.scale.y}
+ for(const o of poufs){const sit=Math.hypot(head.x-o.position.x,head.z-o.position.z)<.45&&head.y<.8,press=hands.some(h=>h.pos.distanceTo(V(o.position.x,.45,o.position.z))<.45),t=sit?.82:press?.9:1;
+  o.scale.y+=(t-o.scale.y)*Math.min(1,dt*9);o.scale.x=o.scale.z=1}
  const q=hands.map(h=>h.grip.getWorldQuaternion(new T.Quaternion()).toArray()),
   fg=hands.map(h=>[h.pad?.buttons[4]?.touched||h.pad?.buttons[5]?.touched?1:0,h.pad?.buttons[0]?.value||0,h.pad?.buttons[1]?.value||0]);
  const hq=cam.getWorldQuaternion(new T.Quaternion()).toArray();
